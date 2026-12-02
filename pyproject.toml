@@ -1,0 +1,33 @@
+[project]
+name = "torblock"
+version = "1.0.1"
+description = "Tor exit node blocking code generator."
+readme = "README.md"
+license = "Unlicense"
+license-files = ["LICENSE"]
+authors = [
+    { name = "V. Alex Brennen", email = "vab@cryptnet.net" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "argparse>=1.4.0",
+    "ipaddress>=1.0.23",
+    "requests>=2.34.2",
+]
+
+[project.scripts]
+torblock = "torblock.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.21,<=0.13.10"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=0.0.115",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
