@@ -74,8 +74,8 @@ Feature requests, bug reports, and security advisories may be submitted through 
 
 - [**Github**](https://github.com/vab/torblock)
 - [**PyPI**](https://pypi.org/project/torblock/)
-- [**Additional Documentation**](https://github.com/vab/torblock/docs/README.md)
-  - [AWS Notes](https://github.com/vab/torblock/docs/aws.md)
+- [**Additional Documentation**](https://github.com/vab/torblock/blob/main/docs/README.md)
+  - [AWS Notes](https://github.com/vab/torblock/blob/main/docs/aws.md)
 
 ## Credits
 <!-- --8<-- [start:credits] -->
