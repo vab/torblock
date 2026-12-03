@@ -1,6 +1,6 @@
 [project]
 name = "torblock"
-version = "1.0.1"
+version = "1.0.2"
 description = "Tor exit node blocking code generator."
 readme = "README.md"
 license = "Unlicense"
