@@ -1,36 +1,83 @@
-torblock.py
-===========
+# Tor Network Exit Node Blocking Automation
+<!-- --8<-- [start:short] -->
+*torblock* is a python program that will attempt to assist administrators in blocking all known Tor exit nodes. It downloads the current list of Tor exit nodes from the Tor Project website [exit node list](https://check.torproject.org/exit-addresses). It produces a raw list of IP addresses or commands that can be used with various web servers or firewalls.
+<!-- --8<-- [end:short] -->
 
-Torblock is a python script that will attempt to block all known tor exit
-nodes from communicating with the system that it is run on using iptables
-firewalling rules.
+## Quickstart
+<!-- --8<-- [start:quickstart] -->
 
-The script retrieves a list of tor exit nodes from the tor project web 
-site ( https://check.torproject.org/exit-addresses ) list. It extracts
-the IP addresses from the list, runs some sanity checks against them
-and then uses the python subprocess module to pass the IP address to 
-iptables. Iptables is told to drop all packets from the IPs with the 
-following command:
+Run `torblock` one time with `uvx` or `pipx` (without installing it):
 
-iptables -A INPUT -s AAA.BBB.CCC.DDD/32 -j DROP
+```uvx torblock -h```
 
-The script was written to run on Redhat Enterprise Linux. If you run a 
-different version of Linux you may need to make some changes to the 
-iptables arguments in the script. You may also need to make some changes
-to the arguments if you run custom chains or need to log packets from the 
-exit nodes.
+```pipx run torblock -h```
 
-The script requires the sys, re, requests, and subprocess modules. Those
-modules should be installed on your RHEL system if you install the base python
-packages with the exception of requests. If you need to install the requests
-module on your RHEL system, you should be able to do it with the following yum
-command:
+Install the package with `uv` or `pipx` (if desired):
 
-yum install python-requests 
+```uv tool install torblock```
 
-This script does require root privileges since it calls the iptables command
-and modifies the system firewall. I believe the script is secure due to the 
-use of the subprocess module and the sanity checking of the IP addresses 
-retrieved from the Tor project web site. However, as with any program that is
-given root privileges, you should utilize extreme caution when running it.
+```pipx install torblock```
 
+Run `torblock` to produce commands to block exit nodes:
+
+For example, at the OS firewall level:
+```torblock -u /tmp/torblock-ufw-commands.txt```
+
+For example, at the webserver level:
+```torblock -n /tmp/torblock-nginx-commands.txt```
+
+Review the commands produced by `torblock` and then either add them to your configuration or run them on the command line.
+<!-- --8<-- [end:quickstart] -->
+
+## Documentation
+
+*torblock* attempts to assist administrators in blocking all traffic and access attempts from exit nodes in the Tor network. Tor is an onion mix network that allows users to hide their identities. Exit nodes are Tor nodes that are configured to provide gateway service between the Tor network and the public internet. This functionality is often used for nefarious purposes such as unauthorized access or data exfiltration. This program attempts to assist administrators in blocking exit node traffic in order to better secure their networks, systems, and services.
+
+The Tor Project provides an up-to-date list of the IP addresses of advertised exit nodes via a REST URL. This program downloads the list of exit nodes. It then performs deduplication, validity checking, and sanity checking. The program then transforms the list of exit IP addresses into either a raw list of IP addresses or a series of commands for various web servers, firewalls, or system configuration files. The IPs or commands may be written either to a text file or to *stdout*. The commands produced can then be either run from the command line or placed in server configuration files. For security reasons, this version of *torblock* does not attempt to modify the configurations of server software, firewalls, or system configurations. That functionality may be added as an option in a future version.
+
+> [!NOTE]
+> The Tor Project currently does not support IPv6 exit nodes due to concerns that doing so would weaken anonymity protection. Therefore, torblock currently does not support IPv6 and only processes dotted-quad notation IPv4 exit node addresses.
+
+Systems and software currently supported by *torblock* can be seen in the program help text:
+
+```text
+usage: torblock [-h] [-q] [-a | -a22 | -i | -n | -r | -u | -w] [filename]
+
+positional arguments:
+  filename          Optional output filename.
+
+options:
+  -h, --help        show this help message and exit
+  -q, --quiet       suppress all stdout output except block commands/node
+                    listing
+  -a, --apache      print notes in Apache 2.4+ blocking format
+  -a22, --apache22  print notes in Apache 2.2 blocking format
+  -i, --iptables    print commands to block nodes using iptables
+  -n, --nginx       print nodes in nginx blocking format
+  -r, --raw         print nodes as raw ipv4s w/o subnets (default)
+  -u, --ufw         print commands to block nodes using Ubuntu's ufw firewall
+  -w, --hostsdeny   nodes in hosts.deny blocking format
+```
+
+Support for additional systems, software, and data formats (such as JSON) will be added in future versions. Differential configurations are currently being worked on that will allow only new exit nodes to be added and allow old, no-longer-active nodes to be removed. Future versions of *torblock* will also expose functions and data structures to allow you to easily use it directly in your own programs and workflows.
+
+This version of the program was designed to be run from the command line. However, at its current level of functionality, it could be added to DevOps workflows, integrated into business logic systems, or built into a workflow where it is run by cron or another scheduling system.
+
+Feature requests, bug reports, and security advisories may be submitted through the project's [**github page**](https://github.com/vab/torblock).
+
+> [!NOTE]
+> Please keep in mind that the Tor Project is a nonprofit organization. Do not place excessive load on their website through excessively frequent querying with `torblock`. The exit nodes of the Tor network are stable and change relatively infrequently.
+
+*torblock* was designed to completely block Tor nodes for cybersecurity purposes. However, the program can also be used to require additional security screening, segregation, quarantining, or monitoring of traffic and requests originating from Tor exit nodes. For example, raw IP address output could be used to require CAPTCHA solving, rate limiting, or redirection to a dedicated server or endpoint. Likewise, the program could also be used to whitelist Tor exit nodes. For example, raw IP address output could be used to allow users accessing sites and services from Tor exit nodes to bypass CAPTCHA solving, source-IP-based request rate limiting, or to grant longer request timeouts due to the latency introduced by the Tor network's onion routing protocol and exit node bandwidth limitations.
+
+## Project Links
+
+- [**Github**](https://github.com/vab/torblock)
+- [**PyPI**](https://pypi.org/project/torblock/)
+- [**Additional Documentation**](https://github.com/vab/torblock/docs/README.md)
+  - [AWS Notes](https://github.com/vab/torblock/docs/aws.md)
+
+## Credits
+<!-- --8<-- [start:credits] -->
+*torblock* is maintained by [V. Alex Brennen](https://github.com/vab/) and released under the [The Unlicense](https://github.com/vab/torblock/blob/master/LICENSE).
+<!-- --8<-- [end:credits] -->
