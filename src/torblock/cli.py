@@ -27,14 +27,15 @@ from requests.exceptions import (
 )
 from urllib3.util.retry import Retry
 
-# Global variables
-parser = argparse.ArgumentParser()
-node_list = []
-unique_nodes = set()
-
 
 # Parse program cli arguments.
-def parse_cli():
+def parse_cli() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser()
+
+    parser.prog = "torblock"
+    parser.description = "Tor network exit node blocking automation."
+
+    # Optional positional output filename
     parser.add_argument(
         "filename",
         nargs="?",
@@ -103,28 +104,20 @@ def parse_cli():
         "-w",
         "--hostsdeny",
         dest="fmt",
-        action="store_true",
+        action="store_const",
+        const="hostsdeny",
         help="nodes in hosts.deny blocking format",
     )
     # Default to raw format if output if no format was selected.
     group.set_defaults(fmt="raw")
 
-
-# This function adds a node IP to a string list data structure and uses a set
-# to make sure it is not a duplicate. The node list returned by the tor
-# project website is not guaranteed to not contain duplicate node ip listings.
-# A set is used here to avoid the O(N) cost of checking "if item in list". The
-# list and set are appended to here because it is more efficient than creating
-# the list and then converting it to a set.
-def add_uniquenode(node):
-    if node not in unique_nodes:
-        node_list.append(node)
-        unique_nodes.add(node)
+    return parser
 
 
 ## Retrieve the exit node list from the Tor project's website
 
 
+# Create a session context for the web request
 def create_session() -> requests.Session:
     """Create a session with retry logic for transient errors."""
     retry_strategy = Retry(
@@ -140,6 +133,7 @@ def create_session() -> requests.Session:
     return session
 
 
+# Download the nodelist with an https request
 def retrieve_nodelist(url: str) -> requests.Response | None:
     response = None
     timeout = 60
@@ -202,6 +196,38 @@ def retrieve_nodelist(url: str) -> requests.Response | None:
     return response
 
 
+# Parse the response into an IPv4 address list
+def parse_response(response: requests.Response) -> set[str]:
+    node_list: list[str] = []
+    unique_nodes: set[str] = set()
+
+    for line in response.iter_lines():
+        # Decoding is done with UTF-8 because only node ip addresses are
+        # expected to be ASCII.
+        decoded_line = line.decode("UTF-8").strip()
+        if "ExitAddress" in decoded_line:
+            ip = decoded_line.split(" ", 3)
+            # Check for IPv4. Tor currently does not support IPv6 by
+            # policy for security reasons. Tor provides the addresses
+            # in dotted quad format. So, this regex is used as additional
+            # security over just the ipaddress python module validation.
+            if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", ip[1]):
+                add_uniquenode(ip[1], node_list, unique_nodes)
+    return unique_nodes
+
+
+# This function adds a node IP to a string list data structure and uses a set
+# to make sure it is not a duplicate. The node list returned by the tor
+# project website is not guaranteed to not contain duplicate node ip listings.
+# A set is used here to avoid the O(N) cost of checking "if item in list". The
+# list and set are appended to here because it is more efficient than creating
+# the list and then converting it to a set.
+def add_uniquenode(node: str, node_list: list[str], unique_nodes: set):
+    if node not in unique_nodes:
+        node_list.append(node)
+        unique_nodes.add(node)
+
+
 ## Validate node IPv4 addresses as public addressable
 
 
@@ -220,7 +246,7 @@ def ipv4_addr(ipaddr: str) -> bool:
 # This function makes sure we do not cause system problems by banning
 # addresses that are loopback, special/reserved, or are private if the website
 # returns an invalid exit node addresses.
-def public_ipaddr(ipaddr) -> bool:
+def public_ipaddr(ipaddr: str) -> bool:
     try:
         ip = ipaddress.IPv4Address(ipaddr)
     except ValueError:
@@ -242,43 +268,56 @@ def public_ipaddr(ipaddr) -> bool:
 
 
 ## The blocking/output functions
-
+#
 # This code was pulled out into individual functions over an inline format
 # to allow a future version of this program to perform actual blocking. This
 # can be done by running firewall programs such as iptables or ufw. It can
 # also be done by modify webserver configuration files and reloading them.
 
 
-def blockapache(ip, file_handle: TextIO):
-    file_handle.write("\tRequire not ip " + ip + "/32\n")
+# Generate configuration statements for Apache web servers >=2.4
+def blockapache(ip: str, file_handle: TextIO):
+    file_handle.write(f"\tRequire not ip {ip}/32\n")
 
 
-def blockapache22(ip, file_handle: TextIO):
-    file_handle.write("\tdeny from " + ip + "/32\n")
+# Generate configuration statements for Apache web servers <=2.2
+# The /32 subnet mask is optional. It is added here to make it explicit that
+# we mean to drop a single host.
+def blockapache22(ip: str, file_handle: TextIO):
+    file_handle.write(f"\tdeny from {ip}/32\n")
 
 
-def blockiptables(ip, file_handle: TextIO):
-    file_handle.write("\tdeny from " + ip + "/32\n")
+# Generate commands for the iptables firewall
+# The /32 subnet mask is optional. It is added here to make it explicit that
+# we mean to drop a single host.
+def blockiptables(ip: str, file_handle: TextIO):
+    file_handle.write(f"iptables -A INPUT -s {ip}/32 -j DROP\n")
 
 
-def blocknginx(ip, file_handle: TextIO):
+# Generate configuration statements for nginx web servers
+def blocknginx(ip: str, file_handle: TextIO):
     file_handle.write(f"deny {ip};\n")
 
 
-def blockufw(ip, file_handle: TextIO):
-    file_handle.write("ufw deny from " + ip + "/32\n")
+# Generate commands for the Ubuntu ufw firewall
+# The /32 subnet mask is optional. It is added here to make it explicit that
+# we mean to drop a single host.
+def blockufw(ip: str, file_handle: TextIO):
+    file_handle.write(f"ufw deny from {ip}/32\n")
 
 
-def hostsdeny(ip, file_handle: TextIO):
-    file_handle.write("ALL : " + ip + "\n")
+# Generate configuration statements for host.deny files
+def hostsdeny(ip: str, file_handle: TextIO):
+    file_handle.write(f"ALL : {ip}\n")
 
 
-def ipfile(ip, file_handle: TextIO):
-    file_handle.write(ip + "\n")
+# Generate a raw ipv4 address file w/o subnets
+def ipfile(ip: str, file_handle: TextIO):
+    file_handle.write(f"{ip}\n")
 
 
 # The main blocking function
-def blocknode(args, file_handle: TextIO, ip):
+def blocknode(args: argparse.Namespace, file_handle: TextIO, ip: str):
     if not (ipv4_addr(ip) and public_ipaddr(ip)):
         return
 
@@ -313,7 +352,7 @@ def blocknode(args, file_handle: TextIO, ip):
 # response with a regex, basic sanity checking is done, and node addresses are
 # passed to the blocknode() function.
 def main(argv: list[str] | None = None) -> int:
-    parse_cli()
+    parser = parse_cli()
     args = parser.parse_args()
 
     if not args.quiet:
@@ -351,18 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    for line in response.iter_lines():
-        # Decoding is done with UTF-8 because only node ip addresses are
-        # expected to be ASCII.
-        decoded_line = line.decode("UTF-8").strip()
-        if "ExitAddress" in decoded_line:
-            ip = decoded_line.split(" ", 3)
-            # Check for IPv4. Tor currently does not support IPv6 by
-            # policy for security reasons. Tor provides the addresses
-            # in dotted quad format. So, this regex is used as additional
-            # security over just the ipaddress python module validation.
-            if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", ip[1]):
-                add_uniquenode(ip[1])
+    unique_nodes = parse_response(response)
 
     with stream_manager as output_stream:
         for node in unique_nodes:

@@ -27,7 +27,18 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
     "ty>=0.0.115",
+    "types-requests>=2.33.0.20261030",
 ]
+
+[tool.uv.build-backend]
+source-include = ["tests/**"]
+
+[tool.setuptools.package-data]
+torblock = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
