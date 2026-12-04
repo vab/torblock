@@ -33,7 +33,9 @@ Review the commands produced by `torblock` and then either add them to your conf
 
 *torblock* attempts to assist administrators in blocking all traffic and access attempts from exit nodes in the Tor network. Tor is an onion mix network that allows users to hide their identities. Exit nodes are Tor nodes that are configured to provide gateway service between the Tor network and the public internet. This functionality is often used for nefarious purposes such as unauthorized access or data exfiltration. This program attempts to assist administrators in blocking exit node traffic in order to better secure their networks, systems, and services.
 
-The Tor Project provides an up-to-date list of the IP addresses of advertised exit nodes via a REST URL. This program downloads the list of exit nodes. It then performs deduplication, validity checking, and sanity checking. The program then transforms the list of exit IP addresses into either a raw list of IP addresses or a series of commands for various web servers, firewalls, or system configuration files. The IPs or commands may be written either to a text file or to *stdout*. The commands produced can then be either run from the command line or placed in server configuration files. For security reasons, this version of *torblock* does not attempt to modify the configurations of server software, firewalls, or system configurations. That functionality may be added as an option in a future version.
+The Tor Project provides an up-to-date list of the IP addresses of advertised exit nodes via a REST URL. This program downloads the list of exit nodes. It then performs deduplication, validity checking, and sanity checking. The program then transforms the list of exit IP addresses into either a raw list of IP addresses or a series of commands for various web servers, firewalls, or system configuration files.
+
+The IPs or commands may be written either to a text file or to *stdout*. The commands produced can then be either run from the command line or placed in server configuration files. For security reasons, this version of *torblock* does not attempt to modify the configurations of server software, firewalls, or system configurations. That functionality may be added as an option in a future version.
 
 > [!NOTE]
 > The Tor Project currently does not support IPv6 exit nodes due to concerns that doing so would weaken anonymity protection. Therefore, torblock currently does not support IPv6 and only processes dotted-quad notation IPv4 exit node addresses.
@@ -68,7 +70,31 @@ Feature requests, bug reports, and security advisories may be submitted through 
 > [!NOTE]
 > Please keep in mind that the Tor Project is a nonprofit organization. Do not place excessive load on their website through excessively frequent querying with `torblock`. The exit nodes of the Tor network are stable and change relatively infrequently.
 
-*torblock* was designed to completely block Tor nodes for cybersecurity purposes. However, the program can also be used to require additional security screening, segregation, quarantining, or monitoring of traffic and requests originating from Tor exit nodes. For example, raw IP address output could be used to require CAPTCHA solving, rate limiting, or redirection to a dedicated server or endpoint. Likewise, the program could also be used to whitelist Tor exit nodes. For example, raw IP address output could be used to allow users accessing sites and services from Tor exit nodes to bypass CAPTCHA solving, source-IP-based request rate limiting, or to grant longer request timeouts due to the latency introduced by the Tor network's onion routing protocol and exit node bandwidth limitations.
+*torblock* was designed to completely block Tor nodes for cybersecurity purposes. However, the program can also be used to require additional security screening, segregation, quarantining, or monitoring of traffic and requests originating from Tor exit nodes. For example, raw IP address output could be used to require CAPTCHA solving, rate limiting, or redirection to a dedicated server or endpoint.
+
+*torblock* could also be used to whitelist Tor exit nodes. For example, raw IP address output could be used to allow users accessing sites and services from Tor exit nodes to bypass CAPTCHA solving, source-IP-based request rate limiting, or to grant longer request timeouts due to the latency introduced by the Tor network's onion routing protocol and exit node bandwidth limitations.
+
+## Development
+
+This project is managed with [uv](https://docs.astral.sh/uv/) and enforced with [pre-commit](https://pre-commit.com/).
+
+### Prerequisites
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (package manager)
+- Python >= 3.14 (pinned in `.python-version`)
+
+### Setup
+
+```bash
+# Clone and enter the repo
+git clone git@github.com:vab/torblock.git && cd torblock
+
+# Create venv and install all dependencies (runtime + dev)
+uv sync
+
+# Install git hooks (runs on every `git commit`)
+uv run pre-commit install
+```
 
 ## Project Links
 
@@ -76,6 +102,7 @@ Feature requests, bug reports, and security advisories may be submitted through 
 - [**PyPI**](https://pypi.org/project/torblock/)
 - [**Additional Documentation**](https://github.com/vab/torblock/blob/main/docs/README.md)
   - [AWS Notes](https://github.com/vab/torblock/blob/main/docs/aws.md)
+  - [Azure Notes](https://github.com/vab/torblock/blob/main/docs/azure.md)
 
 ## Credits
 <!-- --8<-- [start:credits] -->
