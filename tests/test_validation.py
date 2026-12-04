@@ -3,13 +3,13 @@ from torblock.cli import ipv4_addr, public_ipaddr
 
 # Verify that the ipv4_addr function is correctly testing for valid ipv4 ips
 def test_ipv4_addr() -> None:
-    ip_test_1 = "192.14.7.3710"
-    ip_test_2 = "171.25.193.25"
-    ip_test_3 = "127.O.O.1"
 
-    assert not ipv4_addr(ip_test_1)
-    assert ipv4_addr(ip_test_2)
-    assert not ipv4_addr(ip_test_3)
+    # valid public exit ip
+    assert ipv4_addr("171.25.193.25")
+    # invalid subnet size
+    assert not ipv4_addr("192.14.7.3710")
+    # invalid characters
+    assert not ipv4_addr("127.O.O.1")
 
 
 # Verify that the public_ipaddr function is correctly testing each valid ipv4
