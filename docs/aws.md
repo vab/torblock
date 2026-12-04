@@ -4,7 +4,8 @@
 
 **torblock** will support the use of AWS services. It will generate CloudFormation, Terraform, and OpenTofu for AWS service configuration.
 
-Note: The Tor network currently has between 1,200 and 1,300 exit nodes. This list exceeds the design of some Amazon services.
+> [!Note]
+> The Tor network currently has between 1,200 and 1,300 exit nodes. This list exceeds the design of some Amazon services.
 
 ### AWS Firewall
 

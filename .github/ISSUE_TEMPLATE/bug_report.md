@@ -6,27 +6,30 @@ labels: ["bug", "triage"]
 assignees: ""
 ---
 
-**Description**
+## Description
 
 A clear and concise description of the bug.
 
-**Steps to reproduce**
+## Steps to Reproduce
 
 ```bash
 # The exact command that fails
 yourcmd --flag value
 ```
 
-**Expected behavior**
+## Expected Behavior
+
 A clear and concise description of what you expected to happen.
 
-**Platform**
+## Platform
 
- - OS: [e.g. Ubuntu]
- - Version: [e.g. 26.04]
+- OS: [e.g. Ubuntu]
+- Version: [e.g. 26.04]
 
-**Errors and Debugging**
+## Errors and Debugging
+
 Add error or debug messages from the program.
 
-**Additional context**
+## Additional context
+
 Add any other context about the problem here.
