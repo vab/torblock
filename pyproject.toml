@@ -1,6 +1,6 @@
 [project]
 name = "torblock"
-version = "1.0.2"
+version = "1.0.3"
 description = "Tor exit node blocking code generator."
 readme = "README.md"
 license = "Unlicense"
@@ -8,7 +8,35 @@ license-files = ["LICENSE"]
 authors = [
     { name = "V. Alex Brennen", email = "vab@cryptnet.net" }
 ]
-requires-python = ">=3.14"
+classifiers = [
+    # Project Maturity
+    "Development Status :: 5 - Production/Stable",
+
+    # Audience
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+
+    # Interface
+    "Environment :: Console",
+
+    # Platform
+    "Operating System :: OS Independent",
+
+    # Language
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+
+    # Domain
+    "Topic :: Security",
+    "Topic :: System :: Networking",
+
+    # Quality
+    "Typing :: Typed",
+]
+requires-python = ">=3.11"
 dependencies = [
     "argparse>=1.4.0",
     "ipaddress>=1.0.23",
@@ -22,10 +50,14 @@ torblock = "torblock.cli:main"
 requires = ["uv_build>=0.12.21,<=0.13.10"]
 build-backend = "uv_build"
 
+[project.urls]
+Homepage = "https://github.com/vab/torblock"
+
 [dependency-groups]
 dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-uv>=0.1.0",
     "ruff>=0.17.6",
     "ty>=0.0.115",
     "types-requests>=2.33.0.20261030",
