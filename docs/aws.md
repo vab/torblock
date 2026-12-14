@@ -19,6 +19,8 @@ Currently researching future support.
 
 The AWS WAF offering is the most scalable option for large IP block lists when limited to web traffic. It supports 10,000 IP addresses per IP set and 100 IP sets per account region by default. This gives AWS WAF a default limit of 1,000,000 IP addresses per region.
 
+Amazon currently provides the [Anonymous IP List](https://aws.amazon.com/about-aws/whats-new/2020/03/aws-waf-adds-anonymous-ip-list-for-aws-managed-rules/) (AWSManagedRulesAnonymousIpList) managed rule group for use with AWS WAF. It attempts to detect and block anonymization sources like Tor nodes, VPNs, proxies, and certain hosting providers. If you are able to block such systems beyond just Tor nodes, it is a viable alternative for you until *torblock* supports an AWS solution.
+
 ### AWS Security Groups
 
 Security Groups will not be supported.
