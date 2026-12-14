@@ -1,0 +1,15 @@
+{"version":"8.0",
+"build_revision":"89598ea",
+"relays_published":"2026-12-12 00:00:00",
+"relays":[
+{"exit_addresses":["192.42.116.115"]},
+{"exit_addresses":["100.42.29.162"]},
+{"exit_addresses":["156.229.120.143"]},
+{"exit_addresses":["198.167.206.144","198.167.206.191"]},
+{},
+{"exit_addresses":["204.8.96.70"]}
+],
+"bridges_published":"2026-12-11 23:55:48",
+"bridges":[
+{}
+]}
