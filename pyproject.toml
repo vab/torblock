@@ -52,6 +52,10 @@ build-backend = "uv_build"
 
 [project.urls]
 Homepage = "https://github.com/vab/torblock"
+Documentation = "https://github.com/vab/torblock/blob/main/README.md"
+Repository = "https://github.com/vab/torblock"
+Issues = "https://github.com/vab/torblock/issues"
+Changelog = "https://github.com/releases"
 
 [dependency-groups]
 dev = [
@@ -79,5 +83,12 @@ torblock = ["py.typed"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 
+[tool.pytest-uv]
+versions = ["3.11", "3.12", "3.13", "3.14"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true

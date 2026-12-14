@@ -1,6 +1,6 @@
 # Tor Network Exit Node Blocking Automation
 <!-- --8<-- [start:short] -->
-*torblock* is a python program that will attempt to assist administrators in blocking all known Tor exit nodes. It downloads the current list of Tor exit nodes from the Tor Project website [exit node list](https://check.torproject.org/exit-addresses). It produces a raw list of IP addresses or commands that can be used with various web servers or firewalls.
+*torblock* is a python program that will attempt to assist administrators in blocking all known Tor exit nodes. It downloads the current list of Tor exit nodes from the Tor Project website. It produces a raw list of IP addresses or commands that can be used with various web servers or firewalls.
 <!-- --8<-- [end:short] -->
 
 ## Quickstart
@@ -33,7 +33,7 @@ Review the commands produced by `torblock` and then either add them to your conf
 
 *torblock* attempts to assist administrators in blocking all traffic and access attempts from exit nodes in the Tor network. Tor is an onion mix network that allows users to hide their identities. Exit nodes are Tor nodes that are configured to provide gateway service between the Tor network and the public internet. This functionality is often used for nefarious purposes such as unauthorized access or data exfiltration. This program attempts to assist administrators in blocking exit node traffic in order to better secure their networks, systems, and services.
 
-The Tor Project provides an up-to-date list of the IP addresses of advertised exit nodes via a REST URL. This program downloads the list of exit nodes. It then performs deduplication, validity checking, and sanity checking. The program then transforms the list of exit IP addresses into either a raw list of IP addresses or a series of commands for various web servers, firewalls, or system configuration files.
+The Tor Project provides an up-to-date list of the IP addresses of advertised exit nodes. The list can be accessed through either the Onionoo [REST API](https://metrics.torproject.org/onionoo.html) or the Check [data feed URL](https://check.torproject.org/exit-addresses). This program attempts to download the list of exit nodes from the Onionoo API and falls back to the Check data feed URL. It then performs deduplication, validity checking, and sanity checking. The program then transforms the list of exit IP addresses into either a raw list of IP addresses or a series of blocking commands for various web servers, firewalls, or system configuration files.
 
 The IPs or commands may be written either to a text file or to *stdout*. The commands produced can then be either run from the command line or placed in server configuration files. For security reasons, this version of *torblock* does not attempt to modify the configurations of server software, firewalls, or system configurations. That functionality may be added as an option in a future version.
 
