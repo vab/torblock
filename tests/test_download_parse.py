@@ -8,6 +8,9 @@ from torblock.cli import parse_response_json, parse_response_text
 
 # File containing a modified sample from of the official Tor exit node data
 FIXTURE_FILE = os.path.join(os.path.dirname(__file__), "fixtures", "exitnode-data.txt")
+
+# File containing a modified sample from of the official Tor onionoo exit
+# node data
 FIXTURE_FILE_JSON = os.path.join(
     os.path.dirname(__file__), "fixtures", "exitnode-data-json.txt"
 )
