@@ -11,9 +11,11 @@
 
 import argparse
 import ipaddress
+import json
 import re
 import sys
 from contextlib import nullcontext
+from datetime import datetime
 from typing import TextIO
 
 import requests
@@ -51,24 +53,32 @@ def parse_cli() -> argparse.ArgumentParser:
         help="suppress all stdout output except block commands/node listing",
     )
     # A group for formats
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument(
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument(
         "-a",
         "--apache",
         dest="fmt",
         action="store_const",
         const="apache",
-        help="print notes in Apache 2.4+ blocking formats",
+        help="print nodes in Apache 2.4+ blocking formats",
     )
-    group.add_argument(
+    formats.add_argument(
         "-a22",
         "--apache22",
         dest="fmt",
         action="store_const",
         const="apache22",
-        help="print notes in Apache 2.2 blocking format",
+        help="print nodes in Apache 2.2 blocking format",
     )
-    group.add_argument(
+    formats.add_argument(
+        "-j",
+        "--json",
+        dest="fmt",
+        action="store_const",
+        const="json",
+        help="print nodes in json format w/o subnets",
+    )
+    formats.add_argument(
         "-i",
         "--iptables",
         dest="fmt",
@@ -76,7 +86,7 @@ def parse_cli() -> argparse.ArgumentParser:
         const="iptables",
         help="print commands to block nodes using iptables",
     )
-    group.add_argument(
+    formats.add_argument(
         "-n",
         "--nginx",
         dest="fmt",
@@ -84,7 +94,7 @@ def parse_cli() -> argparse.ArgumentParser:
         const="nginx",
         help="print nodes in nginx blocking format",
     )
-    group.add_argument(
+    formats.add_argument(
         "-r",
         "--raw",
         dest="fmt",
@@ -92,7 +102,7 @@ def parse_cli() -> argparse.ArgumentParser:
         const="raw",
         help="print nodes as raw ipv4s w/o subnets (default)",
     )
-    group.add_argument(
+    formats.add_argument(
         "-u",
         "--ufw",
         dest="fmt",
@@ -100,7 +110,7 @@ def parse_cli() -> argparse.ArgumentParser:
         const="ufw",
         help="print commands to block nodes using Ubuntu's ufw firewall",
     )
-    group.add_argument(
+    formats.add_argument(
         "-w",
         "--hostsdeny",
         dest="fmt",
@@ -109,7 +119,20 @@ def parse_cli() -> argparse.ArgumentParser:
         help="nodes in hosts.deny blocking format",
     )
     # Default to raw format if output if no format was selected.
-    group.set_defaults(fmt="raw")
+    formats.set_defaults(fmt="raw")
+
+    # A group for format modifiers
+    modifier_group = parser.add_argument_group("output modifiers")
+    modifier_group.add_argument(
+        "--compact",
+        action="store_true",
+        help="minify JSON output (only valid with -j and --json)",
+    )
+    modifier_group.add_argument(
+        "--subnet",
+        action="store_true",
+        help="add subnet (only valid with -r and --raw)",
+    )
 
     return parser
 
@@ -300,7 +323,6 @@ def fetch_nodelist() -> set[str]:
 
 ## Validate ipv4 addresses as public addressable
 def is_valid_public_ipv4_ip(ipaddr: str) -> bool:
-
     # Precompile the regex to save cpu cycles since it will be run against
     # a large number of nodes (hundreds to thousands)
     IPV4_REGEX = re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$")
@@ -323,7 +345,6 @@ def is_valid_public_ipv4_ip(ipaddr: str) -> bool:
 
 
 def is_valid_public_ipv6_ip(ipaddr: str) -> bool:
-
     try:
         # Convert the node address to an ipaddress module IPv4Address object
         # for validation processing
@@ -336,7 +357,6 @@ def is_valid_public_ipv6_ip(ipaddr: str) -> bool:
 
 ## Validate ip addresses as public addressable
 def is_valid_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-
     # Perform the final validation with the ipaddress module
     #
     # This validation makes sure we do not cause system problems by banning
@@ -366,69 +386,105 @@ def is_valid_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> boo
 
 
 # Generate configuration statements for Apache web servers >=2.4
-def blockapache(ip: str, file_handle: TextIO) -> None:
-    file_handle.write(f"\tRequire not ip {ip}/32\n")
+def blockapache(nodes: set[str], file_handle: TextIO) -> None:
+    for ip in nodes:
+        file_handle.write(f"\tRequire not ip {ip}/32\n")
 
 
 # Generate configuration statements for Apache web servers <=2.2
 # The /32 subnet mask is optional. It is added here to make it explicit that
 # we mean to drop a single host.
-def blockapache22(ip: str, file_handle: TextIO) -> None:
-    file_handle.write(f"\tdeny from {ip}/32\n")
+def blockapache22(nodes: set[str], file_handle: TextIO) -> None:
+    for ip in nodes:
+        file_handle.write(f"\tdeny from {ip}/32\n")
 
 
 # Generate commands for the iptables firewall
 # The /32 subnet mask is optional. It is added here to make it explicit that
 # we mean to drop a single host.
-def blockiptables(ip: str, file_handle: TextIO) -> None:
-    file_handle.write(f"iptables -A INPUT -s {ip}/32 -j DROP\n")
+def blockiptables(nodes: set[str], file_handle: TextIO) -> None:
+    for ip in nodes:
+        file_handle.write(f"iptables -A INPUT -s {ip}/32 -j DROP\n")
 
 
 # Generate configuration statements for nginx web servers
-def blocknginx(ip: str, file_handle: TextIO) -> None:
-    file_handle.write(f"deny {ip};\n")
+def blocknginx(nodes: set[str], file_handle: TextIO) -> None:
+    for ip in nodes:
+        file_handle.write(f"deny {ip};\n")
 
 
 # Generate commands for the Ubuntu ufw firewall
 # The /32 subnet mask is optional. It is added here to make it explicit that
 # we mean to drop a single host.
-def blockufw(ip: str, file_handle: TextIO) -> None:
-    file_handle.write(f"ufw deny from {ip}/32\n")
+def blockufw(nodes: set[str], file_handle: TextIO) -> None:
+    for ip in nodes:
+        file_handle.write(f"ufw deny from {ip}/32\n")
 
 
 # Generate configuration statements for host.deny files
-def hostsdeny(ip: str, file_handle: TextIO) -> None:
-    file_handle.write(f"ALL : {ip}\n")
+def hostsdeny(nodes: set[str], file_handle: TextIO) -> None:
+    for ip in nodes:
+        file_handle.write(f"ALL : {ip}\n")
 
 
 # Generate a raw ipv4 address file w/o subnets
-def ipfile(ip: str, file_handle: TextIO) -> None:
-    file_handle.write(f"{ip}\n")
+def ipfile(nodes: set[str], file_handle: TextIO, subnet: bool) -> None:
+    # The subnet flag determines if a /32 subnet identifier is added
+    for ip in nodes:
+        if subnet:
+            file_handle.write(f"{ip}/32\n")
+        else:
+            file_handle.write(f"{ip}\n")
+
+
+# Generate a raw json address file w/o subnets
+def jsonexport(nodes: set[str], file_handle: TextIO, compact: bool) -> None:
+    # The compact flags determines machine or human readable output
+    if compact:
+        indent = None
+        separators = (",", ":")
+    else:
+        indent = 2
+        separators = (", ", ": ")
+
+    # The json datastructure
+    output_data = {
+        "version": "1.0",
+        "date-published": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "exit_addresses": sorted(nodes),
+    }
+
+    json.dump(output_data, file_handle, indent=indent, separators=separators)
+    file_handle.write("\n")
 
 
 # The main blocking function
-def blocknode(args: argparse.Namespace, file_handle: TextIO, ip: str) -> None:
+def blocknodes(args: argparse.Namespace, file_handle: TextIO, nodes: set[str]) -> None:
     match args.fmt:
         case "apache":
-            # Write to file in apache format
-            blockapache(ip, file_handle)
+            # Write ips in apache format
+            blockapache(nodes, file_handle)
         case "apache22":
-            # Write to file in deprecated apache v2.2 format
-            blockapache22(ip, file_handle)
+            # Write ips in deprecated apache v2.2 format
+            blockapache22(nodes, file_handle)
         case "iptables":
-            blockiptables(ip, file_handle)
+            # Write in iptables format
+            blockiptables(nodes, file_handle)
+        case "json":
+            # Write ips to json format
+            jsonexport(nodes, file_handle, args.compact)
         case "nginx":
-            # Write to file in nginx information
-            blocknginx(ip, file_handle)
+            # Write in nginx format
+            blocknginx(nodes, file_handle)
         case "hostsdeny":
-            # Write to file in hosts.deny format
-            hostsdeny(ip, file_handle)
+            # Write in hosts.deny format
+            hostsdeny(nodes, file_handle)
         case "raw":
-            # Write ips to file line delimited with no formatting
-            ipfile(ip, file_handle)
+            # Write ips in new line delimited format
+            ipfile(nodes, file_handle, args.subnet)
         case "ufw":
-            # Write to file in ufw format
-            blockufw(ip, file_handle)
+            # Write in ufw format
+            blockufw(nodes, file_handle)
 
 
 ## The main loop
@@ -476,8 +532,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # We have the node list and the output stream - deliver the output
     with stream_manager as output_stream:
-        for node in unique_nodes:
-            blocknode(args, output_stream, node)
+        blocknodes(args, output_stream, unique_nodes)
 
     if not args.quiet:
         print(f"Processed {len(unique_nodes)} nodes.")

@@ -6,17 +6,21 @@ import pytest
 
 from torblock.cli import is_valid_public_ipv4_ip, is_valid_public_ipv6_ip
 
+# dict of expected ips returned by a dns lookup of check.torproject.org
 EXPECTED_CHECK: dict[str, list[str]] = {
     "ipv4": ["116.202.120.181"],
     "ipv6": [""],
 }
 
+# dict of expected ips returned by a dns lookup of onionoo.torproject.org
 EXPECTED_ONIONOO: dict[str, list[str]] = {
     "ipv4": ["204.8.99.156"],
     "ipv6": ["2620:7:6002:0:466:39ff:fe3c:7686"],
 }
 
 
+# Utility function to perform the dns lookup and return the results in ipv4
+# and ipv6 sets for comparison to the expected results
 def dns_lookup(hostname: str) -> tuple[set[str], set[str]]:
     try:
         results = socket.getaddrinfo(hostname, None, socket.AF_UNSPEC)
@@ -63,7 +67,7 @@ def hostname_resolves(hostname: str, expected: dict[str, list[str]]) -> bool:
             stacklevel=2,
         )
 
-    # Do the ipv6 addresses match?
+    # Check if the addresses returned match and warn if they don't
     if socket.has_ipv6 and ipv6:
         if not (set(expected["ipv6"]) & ipv6):
             warnings.warn(
@@ -82,6 +86,7 @@ def hostname_resolves(hostname: str, expected: dict[str, list[str]]) -> bool:
     return True
 
 
+# Perform dns lookups and compare the results
 def test_dns_resolution() -> None:
     assert hostname_resolves("check.torproject.org", EXPECTED_CHECK)
     assert hostname_resolves("onionoo.torproject.org", EXPECTED_ONIONOO)
