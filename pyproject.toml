@@ -1,6 +1,6 @@
 [project]
 name = "torblock"
-version = "1.0.3"
+version = "1.0.4"
 description = "Tor exit node blocking code generator."
 readme = "README.md"
 license = "Unlicense"
@@ -55,7 +55,7 @@ Homepage = "https://github.com/vab/torblock"
 Documentation = "https://github.com/vab/torblock/blob/main/README.md"
 Repository = "https://github.com/vab/torblock"
 Issues = "https://github.com/vab/torblock/issues"
-Changelog = "https://github.com/releases"
+Changelog = "https://github.com/vab/torblock/releases"
 
 [dependency-groups]
 dev = [
